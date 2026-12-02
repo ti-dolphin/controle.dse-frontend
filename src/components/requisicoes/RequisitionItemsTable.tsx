@@ -523,6 +523,30 @@ const RequisitionItemsTable = ({
         ? ""
         : String(value).replace(".", ",");
 
+    // Cotações presentes entre os itens selecionados: um bloco de colunas por
+    // fornecedor, igual ao comparativo já exibido nas colunas dinâmicas da tabela.
+    const quoteIds = Array.from(
+      new Set(
+        selectedItems.flatMap((item: any) =>
+          (item.items_cotacao || []).map((quoteItem: any) =>
+            Number(quoteItem.id_cotacao)
+          )
+        )
+      )
+    ).sort((a, b) => a - b);
+
+    let fornecedorByQuoteId = new Map<number, string>();
+    if (quoteIds.length > 0) {
+      try {
+        const quotes = await QuoteService.getAllQuotesByReq(Number(id_requisicao));
+        fornecedorByQuoteId = new Map(
+          quotes.map((quote: Quote) => [Number(quote.id_cotacao), quote.fornecedor])
+        );
+      } catch {
+        // segue copiando os itens; as colunas de cotação usam "Cotação <id>" como rótulo
+      }
+    }
+
     const header = [
       "ID",
       "Cód. Produto",
@@ -533,6 +557,14 @@ const RequisitionItemsTable = ({
       "Data entrega",
       "Unidade",
       "OC",
+      ...quoteIds.flatMap((quoteId) => {
+        const fornecedor = fornecedorByQuoteId.get(quoteId) || `Cotação ${quoteId}`;
+        return [
+          `${fornecedor} - Preço unit.`,
+          `${fornecedor} - Qtd cotada`,
+          `${fornecedor} - Indisponível`,
+        ];
+      }),
     ];
     const rows = selectedItems.map((item: any) => {
       const productCode = String(
@@ -542,6 +574,23 @@ const RequisitionItemsTable = ({
       const description = isNonRegistered && item.observacao
         ? item.observacao
         : item.produto_descricao || item.produto?.descricao;
+
+      const quoteColumns = quoteIds.flatMap((quoteId) => {
+        const quoteItem = (item.items_cotacao || []).find(
+          (candidate: any) => Number(candidate.id_cotacao) === quoteId
+        );
+        if (!quoteItem) return ["", "", ""];
+        const priceWithTaxes = calculateUnitPriceWithTaxes(
+          Number(quoteItem.preco_unitario || 0),
+          Number(quoteItem.IPI || 0),
+          Number(quoteItem.ST || 0)
+        );
+        return [
+          formatNumber(priceWithTaxes),
+          formatNumber(quoteItem.quantidade_cotada),
+          quoteItem.indisponivel ? "Sim" : "Não",
+        ];
+      });
 
       return [
         item.id_item_requisicao,
@@ -553,6 +602,7 @@ const RequisitionItemsTable = ({
         formatDate(item.data_entrega),
         sanitize(item.produto_unidade || item.produto?.unidade),
         sanitize(item.oc),
+        ...quoteColumns,
       ].join("\t");
     });
 
@@ -573,7 +623,7 @@ const RequisitionItemsTable = ({
         setFeedback({ message: "Erro ao copiar itens", type: "error" })
       );
     }
-  }, [dispatch, selectionModel]);
+  }, [dispatch, selectionModel, id_requisicao]);
 
   const toolbarRef = React.useRef<HTMLDivElement>(null);
   const tableWrapperRef = React.useRef<HTMLDivElement>(null);
