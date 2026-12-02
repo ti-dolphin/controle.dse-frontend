@@ -36,9 +36,9 @@ const OpportunityFollowerList = ({CODOS, ID_PROJETO, onChange}: props) => {
   const handleDeleteFollower = async () => {
     if (!user) return;
     if (!followerBeingDeleted) return;
-    const { PERM_ADMINISTRADOR } = user;
+    const { PERM_ADMINISTRADOR, PERM_CRM } = user;
     try {
-      if (PERM_ADMINISTRADOR === 1) {
+      if (PERM_ADMINISTRADOR === 1 || PERM_CRM === 1) {
         await ProjectService.deleteFollower(followerBeingDeleted.id_seguidor_projeto, followerBeingDeleted.id_projeto);
         setFollowers(
           followers.filter(
