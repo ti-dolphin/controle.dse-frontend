@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../../redux/store";
 import { useOpportunityColumns } from "../../hooks/oportunidades/useOpportunityColumns";
 import { debounce } from "lodash";
-import { setLoading, setRows, setSearchTerm, setTotals } from "../../redux/slices/oportunidades/opportunityTableSlice";
+import { setLoading, setRows, setSearchTerm, setTotals, setFinalizados, setSelectedStatusIds, setSortModel } from "../../redux/slices/oportunidades/opportunityTableSlice";
 import OpportunityService from "../../services/oportunidades/OpportunityService";
 import { setFeedback } from "../../redux/slices/feedBackSlice";
 import { useNavigate } from "react-router-dom";
@@ -31,13 +31,12 @@ const OpportunityTableComponent = () => {
 const dispatch = useDispatch();
 const user = useSelector((state: RootState) => state.user.user);
 const navigate = useNavigate();
-const {loading, rows, searchTerm } = useSelector((state: RootState) => state.opportunityTable);
+const {loading, rows, searchTerm, finalizados, selectedStatusIds, sortModel } = useSelector((state: RootState) => state.opportunityTable);
 const [statusOptions, setStatusOptions] = useState<OpportunityStatus[]>([]);
-const [selectedStatusIds, setSelectedStatusIds] = useState<number[] | null>(null);
 const { columns: rawColumns } = useOpportunityColumns(
   statusOptions,
   selectedStatusIds || [],
-  setSelectedStatusIds
+  (statusIds: number[]) => dispatch(setSelectedStatusIds(statusIds))
 );
 const theme=  useTheme();
 const toolbarRef = React.useRef<HTMLDivElement>(null);
@@ -45,7 +44,6 @@ const [toolbarHeight, setToolbarHeight] = useState(0);
 const [columnFiltersHeight, setColumnFiltersHeight] = useState(0);
 const columnFiltersRef = React.useRef<HTMLDivElement>(null);
 const { filters, handleChangeFilters, clearFilters , activeFilters} = useOpportunityFilters();
-const [finalizados, setFinalizados] = useState(false);
 const {isMobile } = useIsMobile();
 const gridContainerRef = React.useRef<HTMLDivElement>(null);
 const changeSearchTerm = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,9 +76,9 @@ const navigateToOppDetails = (id : number ) => {
   navigate(`/oportunidades/${id}`);
 };
 
-const handleCleanFilters = ( ) => { 
+const handleCleanFilters = ( ) => {
     clearFilters();
-    setSelectedStatusIds(statusOptions.map((status) => status.CODSTATUS));
+    dispatch(setSelectedStatusIds(statusOptions.map((status) => status.CODSTATUS)));
 }
 
 useEffect(() => {
@@ -89,13 +87,17 @@ useEffect(() => {
     .then((statuses: OpportunityStatus[]) => {
       if (!active) return;
       setStatusOptions(statuses);
-      setSelectedStatusIds(statuses.map((status) => status.CODSTATUS));
+      // Só define a seleção padrão (todos) na primeira vez; se o usuário já
+      // tinha um filtro de status salvo (voltando de outra tela), preserva ele.
+      if (selectedStatusIds === null) {
+        dispatch(setSelectedStatusIds(statuses.map((status) => status.CODSTATUS)));
+      }
     })
     .catch(() => {
       if (!active) return;
       dispatch(setFeedback({ message: "Erro ao carregar os status das oportunidades", type: "error" }));
       setStatusOptions([]);
-      setSelectedStatusIds([]);
+      dispatch(setSelectedStatusIds([]));
     });
   return () => { active = false; };
 }, [dispatch]);
@@ -200,7 +202,7 @@ useEffect(()=> {
               checkedIcon={<CheckCircleIcon />}
               icon={<RadioButtonUncheckedIcon />}
               checked={finalizados}
-              onChange={(e) => setFinalizados(e.target.checked)}
+              onChange={(e) => dispatch(setFinalizados(e.target.checked))}
             />
             <Typography fontSize={"12px"} variant="body2" sx={{ padding: 0 }}>
               Finalizados
@@ -247,11 +249,8 @@ useEffect(()=> {
             onRowClick={(params) => navigateToOppDetails(Number(params.id))}
             getRowId={(row: any) => row.CODOS}
             theme={theme}
-            initialState={{
-              sorting: {
-                sortModel: [{ field: 'idProjeto', sort: 'desc' }]
-              }
-            }}
+            sortModel={sortModel}
+            onSortModelChange={(model) => dispatch(setSortModel(model))}
             slots={{
               footer: () => <OpportunityTableFooter />,
             }}

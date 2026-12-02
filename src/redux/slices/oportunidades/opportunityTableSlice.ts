@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { GridSortModel } from "@mui/x-data-grid";
 import { Opportunity } from "../../../models/oportunidades/Opportunity";
 import { OpportunityFilters } from "../../../hooks/oportunidades/useOpportunityFilters";
 
@@ -7,6 +8,9 @@ export interface OpportunityTableState {
   loading: boolean;
   rows: Opportunity[];
   filters: OpportunityFilters;
+  finalizados: boolean;
+  selectedStatusIds: number[] | null;
+  sortModel: GridSortModel;
   totals: {
     total: number;
     totalFatDolphin: number;
@@ -37,6 +41,9 @@ const initialState: OpportunityTableState = {
   loading: false,
   rows: [],
   filters: defaultFilters,
+  finalizados: false,
+  selectedStatusIds: null,
+  sortModel: [{ field: "idProjeto", sort: "desc" }],
   totals: {
     total: 0,
     totalFatDolphin: 0,
@@ -69,6 +76,15 @@ const opportunityTableSlice = createSlice({
     setTotals(state, action: PayloadAction<any>) {
       state.totals = action.payload;
     },
+    setFinalizados(state, action: PayloadAction<boolean>) {
+      state.finalizados = action.payload;
+    },
+    setSelectedStatusIds(state, action: PayloadAction<number[] | null>) {
+      state.selectedStatusIds = action.payload;
+    },
+    setSortModel(state, action: PayloadAction<GridSortModel>) {
+      state.sortModel = action.payload;
+    },
   },
 });
 
@@ -79,5 +95,8 @@ export const {
   setFilters,
   clearfilters,
   setTotals,
+  setFinalizados,
+  setSelectedStatusIds,
+  setSortModel,
 } = opportunityTableSlice.actions;
 export default opportunityTableSlice.reducer;
