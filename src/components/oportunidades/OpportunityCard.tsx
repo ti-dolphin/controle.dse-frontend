@@ -34,6 +34,7 @@ const formatCardDate = (data?: string | null) => {
 };
 
 const CHECKLIST_STATUS_LABELS: Record<string, string> = { red: "vermelho", yellow: "amarelo", green: "verde" };
+const CHECKLIST_STATUS_COLORS: Record<string, string> = { red: "error.main", yellow: "warning.main", green: "success.main" };
 
 const OpportunityCard: React.FC<OpportunityCardProps> = ({
   row,
@@ -44,6 +45,7 @@ const OpportunityCard: React.FC<OpportunityCardProps> = ({
   showChecklistStatus = false,
 }) => {
   const seguidores: { NOME: string }[] = row?.seguidores ?? [];
+  const statusColor = CHECKLIST_STATUS_COLORS[row?.checklist_status] || "error.main";
 
   return (
     <Card
@@ -57,6 +59,7 @@ const OpportunityCard: React.FC<OpportunityCardProps> = ({
         maxHeight: 300,
         minHeight: 300,
         fontSize: "0.8rem",
+        ...(showChecklistStatus && { borderTop: 4, borderTopColor: statusColor }),
       }}
       style={styles}
       onClick={onClick}
@@ -70,7 +73,7 @@ const OpportunityCard: React.FC<OpportunityCardProps> = ({
           fontSize: "0.8rem",
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={0.75} sx={{ width: "100%", minWidth: 0 }}>
+        <Stack direction="row" alignItems="flex-start" spacing={0.75} sx={{ width: "100%", minWidth: 0 }}>
           {showChecklistStatus && (
             <Tooltip title={`Preenchimento dos checklists: ${CHECKLIST_STATUS_LABELS[row?.checklist_status] || "vermelho"}`}>
               <Box
@@ -79,13 +82,14 @@ const OpportunityCard: React.FC<OpportunityCardProps> = ({
                   width: 10,
                   height: 10,
                   flexShrink: 0,
+                  marginTop: "4px",
                   borderRadius: "50%",
-                  bgcolor: ({ red: "error.main", yellow: "warning.main", green: "success.main" } as Record<string, string>)[row?.checklist_status] || "error.main",
+                  bgcolor: statusColor,
                 }}
               />
             </Tooltip>
           )}
-          <Typography color="primary" noWrap>
+          <Typography color="primary" sx={{ whiteSpace: "normal", wordBreak: "break-word", flex: 1, minWidth: 0 }}>
             {formatCardTitle(row)}
           </Typography>
         </Stack>
