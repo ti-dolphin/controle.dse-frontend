@@ -10,5 +10,5 @@ export function formatCardTitle(opp: any) {
     return `DSE${dseCode}-${projetoId} - ${opp?.NOME ?? "-"}`;
   }
 
-  return `${projetoId} - ${nomeFantasia}`;
+  return `${projetoId} - ${nomeFantasia} - ${opp?.NOME ?? "-"}`;
 };
