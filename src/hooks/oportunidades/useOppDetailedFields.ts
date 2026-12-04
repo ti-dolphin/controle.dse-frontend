@@ -11,11 +11,7 @@ import { User } from "../../models/User";
 export const useOppDetailedFields = (user: User | null, opportunity: Partial<Opportunity>) => {
   const { projectOptions } = useProjectOptions();
   const { oppStatusOptions } = useOppStatusOptions();
-  const { clientOptions, loadClientOptions, clientOptionsLoading } = useClientOptions({
-    lazy: true,
-    seedId: opportunity.FK_CODCLIENTE,
-    seedName: opportunity.cliente?.NOMEFANTASIA,
-  });
+  const { clientOptions } = useClientOptions();
   const { comercialResponsableOptions } = useComercialResponsableOptions();
   const [fieldsMap, setFieldsMap] = useState<Map<string, FieldConfig[]>>(
     new Map()
@@ -23,9 +19,14 @@ export const useOppDetailedFields = (user: User | null, opportunity: Partial<Opp
   const [fields, setFields] = useState<FieldConfig[]>([]);
 
   useEffect(() => {
-      // Monta os campos com o que já estiver disponível: cada lista de opções
-      // chega em um momento diferente, então não esperamos todas carregarem
-      // para exibir os campos (um autocomplete sem opções ainda só aparece vazio).
+    //verify if the dependencies has length
+    if (
+      projectOptions.length > 0 &&
+      oppStatusOptions.length > 0 &&
+      clientOptions.length > 0 &&
+      comercialResponsableOptions.length > 0 &&
+      opportunity
+    ) {
       const projectOptionsWithCurrent = (() => {
         const currentProjectId = opportunity.ID_PROJETO;
         if (currentProjectId === null || currentProjectId === undefined) {
@@ -73,8 +74,6 @@ export const useOppDetailedFields = (user: User | null, opportunity: Partial<Opp
           required: true,
           options: clientOptions,
           defaultValue: opportunity.FK_CODCLIENTE != null ? String(opportunity.FK_CODCLIENTE) : "",
-          onOpen: loadClientOptions,
-          loading: clientOptionsLoading,
         },
         {
           field: "CODSTATUS",
@@ -151,14 +150,13 @@ export const useOppDetailedFields = (user: User | null, opportunity: Partial<Opp
           defaultValue: opportunity.VALOR_COMISSAO != null ? String(opportunity.VALOR_COMISSAO) : "",
         },
       ]);
+    }
   }, [
     projectOptions,
     oppStatusOptions,
     clientOptions,
     comercialResponsableOptions,
     opportunity,
-    loadClientOptions,
-    clientOptionsLoading,
   ]);
 
   useEffect(() => {

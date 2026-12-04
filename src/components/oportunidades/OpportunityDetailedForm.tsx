@@ -335,9 +335,6 @@ const OpportunityDetailedForm = () => {
                         getOptionKey={(option) => option?.id || ""}
                         disabled={field.disabled}
                         aria-required={field.required}
-                        loading={field.loading}
-                        loadingText="Carregando..."
-                        onOpen={field.onOpen}
                         slotProps={{
                           popper: { sx: { fontSize: 13 } },
                           paper: { sx: { fontSize: 13, borderRadius: 0 } },
