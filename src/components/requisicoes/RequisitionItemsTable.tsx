@@ -87,6 +87,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import RequisitionTrackingDialog from "../mercadoLivre/RequisitionTrackingDialog";
 import MlCodeDialog from "../mercadoLivre/MlCodeDialog";
+import { MlCodeService } from "../../services/mercadoLivre/MlCodeService";
 import RequisitionService from "../../services/requisicoes/RequisitionService";
 import UpdateChildReqItemsDialog from "./UpdateChildReqItemsDialog";
 import { useIsMobile } from "../../hooks/useIsMobile";
@@ -234,6 +235,37 @@ const RequisitionItemsTable = ({
   const itemsRef = React.useRef(items);
   const pendingRowUpdates = React.useRef<Map<number, number>>(new Map());
   const fetchSeqRef = React.useRef(0);
+  const mlCodeResolveAttemptRef = React.useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const pendentes = items
+      .flatMap((item: any) => item.codigos_ml ?? [])
+      .filter(
+        (codigo: any) =>
+          !codigo.codigo_ml &&
+          String(codigo.link ?? "").trim() !== "" &&
+          !mlCodeResolveAttemptRef.current.has(codigo.id_codigo_ml)
+      );
+
+    if (!pendentes.length) return;
+
+    pendentes.forEach((codigo: any) =>
+      mlCodeResolveAttemptRef.current.add(codigo.id_codigo_ml)
+    );
+
+    MlCodeService.resolvePendentes(
+      pendentes.map((codigo: any) => ({
+        id_codigo_ml: codigo.id_codigo_ml,
+        link: codigo.link,
+      }))
+    )
+      .then((resolvidos) => {
+        if (resolvidos.length > 0) {
+          dispatch(setRefresh(!refresh));
+        }
+      })
+      .catch(() => {});
+  }, [items, dispatch, refresh]);
 
   const permissions = useMemo(() => {
     if (!requisition?.status) {

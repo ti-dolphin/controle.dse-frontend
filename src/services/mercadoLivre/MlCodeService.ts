@@ -17,4 +17,11 @@ export class MlCodeService {
   static async delete(id_codigo_ml: number): Promise<void> {
     await api.delete(`${API_ENDPOINT}/${id_codigo_ml}`);
   }
+
+  static async resolvePendentes(
+    pendentes: Pick<MlCode, 'id_codigo_ml' | 'link'>[]
+  ): Promise<Pick<MlCode, 'id_codigo_ml' | 'codigo_ml'>[]> {
+    const response = await api.post(`${API_ENDPOINT}/resolver_pendentes`, { pendentes });
+    return response.data;
+  }
 }
