@@ -13,7 +13,5 @@ export interface FieldConfig {
     value?: any;
     required?: boolean;
     options?: Option[]
-    onOpen?: () => void;
-    loading?: boolean;
 }
 
