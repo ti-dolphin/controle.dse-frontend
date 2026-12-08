@@ -230,6 +230,15 @@ const RequisitionStatusStepper = ({
   ) => {
     if (!requisition.status) return;
     const advancingStatus = newStatus.etapa > requisition.status?.etapa || 0;
+
+    if (requisition.status.nome === "Em edição" && advancingStatus) {
+      if (!requisition.responsavel_projeto) {
+        throw new Error(
+          "Responsável do projeto não definido, solicite ao gerente para poder avançar"
+        );
+      }
+    }
+
     const items = await RequisitionItemService.getMany({ id_requisicao });
 
     if (newStatus.nome === "Validação") {
