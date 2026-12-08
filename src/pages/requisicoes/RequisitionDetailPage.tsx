@@ -26,7 +26,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import RequisitionService from "../../services/requisicoes/RequisitionService";
 import { clearRequisition, setRequisition } from "../../redux/slices/requisicoes/requisitionSlice";
 import RequisitionStatusStepper from "../../components/requisicoes/RequisitionStatusStepper";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { RootState } from "../../redux/store";
 import { useCallback } from "react";
 import RequisitionDetailsTable from "../../components/requisicoes/RequisitionDetailsTable";
@@ -49,11 +49,15 @@ import { useIsMobile } from "../../hooks/useIsMobile";
 import SelectedQuoteItemsDialog from "../../components/requisicoes/SelectedQuoteItemsDialog";
 import RequisitionHeaderTitle from "../../components/requisicoes/RequisitionHeaderTitle";
 import { Requisition } from "../../models/requisicoes/Requisition";
+import { RequisitionItem } from "../../models/requisicoes/RequisitionItem";
+import { RequisitionItemsTableHandle } from "../../models/requisicoes/RequisitionItemsTable";
 import AttachRequisitionItemsButton from "../../components/requisicoes/AttachRequisitionItemsButton";
 
 const RequisitionDetailPage = () => {
 
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
+  const quantityItemsTableRef = useRef<RequisitionItemsTableHandle>(null);
   const navigate = useNavigate();
   const user = useSelector((state: RootState) => state.user.user);
   const {addingProducts, updatingRecentProductsQuantity} = useSelector((state: RootState) => state.requisitionItem);
@@ -122,9 +126,9 @@ const RequisitionDetailPage = () => {
     dispatch(setRequisition(requisition));
   }, [id_requisicao, dispatch]);
 
-  const createItemsFromProducts = async () =>  {
-    try{  
-      await RequisitionItemService.createMany(pendingNewItems.map((item) => ({
+  const createItemsFromProducts = async (itemsToCreate: RequisitionItem[]) =>  {
+    try{
+      await RequisitionItemService.createMany(itemsToCreate.map((item) => ({
         id_produto: item.id_produto,
         quantidade: item.quantidade,
         ...((item.produto_codigo === "06.001.04.0002" || !String(item.produto?.unidade || "").trim())
@@ -202,7 +206,12 @@ const RequisitionDetailPage = () => {
     dispatch(clearRecentProducts());
   };
 
-  const concludeUpdateItemsQuantity = async () => { 
+  const concludeUpdateItemsQuantity = async () => {
+    // A célula ainda em edição só seria salva pelo grid depois deste clique;
+    // confirma antes de validar e lê o store, pois `items` desta renderização
+    // ainda não tem o valor digitado.
+    await quantityItemsTableRef.current?.commitPendingEdits();
+    const { items, pendingNewItems } = store.getState().requisitionItem;
     if (items.some((item) => !Number.isFinite(Number(item.quantidade)) || Number(item.quantidade) <= 0)) {
       dispatch(setFeedback({ message: "Todos os itens precisam ter quantidade maior que zero.", type: "error" }));
       return;
@@ -214,7 +223,7 @@ const RequisitionDetailPage = () => {
       }));
       return;
     }
-    const saved = await createItemsFromProducts();
+    const saved = await createItemsFromProducts(pendingNewItems);
     if (!saved) return;
     dispatch(setUpdatingRecentProductsQuantity(false));
     dispatch(clearNewItems());
@@ -791,7 +800,7 @@ const RequisitionDetailPage = () => {
         </DialogTitle>
         <DialogContent>
           {updatingRecentProductsQuantity && (
-            <RequisitionItemsTable hideFooter={false} />
+            <RequisitionItemsTable ref={quantityItemsTableRef} hideFooter={false} />
           )}
         </DialogContent>
         <DialogActions>

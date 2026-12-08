@@ -7,6 +7,7 @@ import {
   GridRowHeightParams,
   GridRowModel,
   GridRowSelectionModel,
+  gridEditRowsStateSelector,
   useGridApiRef,
 } from "@mui/x-data-grid";
 import React, { useCallback, useEffect, useState, useMemo } from "react";
@@ -105,13 +106,17 @@ import OptionsField from "../shared/ui/OptionsField";
 import StickyHorizontalScrollbar from "../shared/StickyHorizontalScrollbar";
 import {
   RequisitionItemsTableProps,
+  RequisitionItemsTableHandle,
   PatrimonyFormData,
 } from "../../models/requisicoes/RequisitionItemsTable";
 
-const RequisitionItemsTable = ({
+const RequisitionItemsTable = React.forwardRef<
+  RequisitionItemsTableHandle,
+  RequisitionItemsTableProps
+>(({
   tableMaxHeight,
   hideFooter,
-}: RequisitionItemsTableProps) => {
+}, ref) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
@@ -1097,6 +1102,25 @@ const RequisitionItemsTable = ({
     },
     [attendingItems, dispatch, performUpdateOnDatabase, user?.CODPESSOA]
   );
+
+  // Ao clicar fora da célula, o grid só aplica a edição depois de uma nova
+  // renderização, que acontece após o clique de botões externos. Por isso a
+  // fonte de verdade aqui é o estado de edição do próprio grid, e não o
+  // cellModesModel, que já pode estar em "view" sem o valor ter sido salvo.
+  const commitPendingEdits = useCallback(async () => {
+    const editRows = gridEditRowsStateSelector(gridApiRef.current.state);
+    for (const [rowId, fields] of Object.entries(editRows)) {
+      const oldRow = gridApiRef.current.getRow(rowId);
+      if (!oldRow) continue;
+      const newRow = Object.entries(fields).reduce<GridRowModel>(
+        (row, [field, cellProps]) => ({ ...row, [field]: cellProps.value }),
+        oldRow
+      );
+      await processRowUpdate(newRow, oldRow);
+    }
+  }, [gridApiRef, processRowUpdate]);
+
+  React.useImperativeHandle(ref, () => ({ commitPendingEdits }), [commitPendingEdits]);
 
   const getTotalFromQuotes = async () => {
     let quotes = await QuoteService.getAllQuotesByReq(Number(id_requisicao));
@@ -2311,6 +2335,6 @@ const RequisitionItemsTable = ({
       </Dialog>
     </Box>
   );
-};
+});
 
 export default RequisitionItemsTable;

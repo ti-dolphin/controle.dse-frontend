@@ -3,6 +3,11 @@ export interface RequisitionItemsTableProps {
   hideFooter: boolean;
 }
 
+export interface RequisitionItemsTableHandle {
+  /** Aplica no Redux os valores de células ainda em edição no grid. */
+  commitPendingEdits: () => Promise<void>;
+}
+
 export interface PatrimonyFormData {
   nome: string;
   descricao: string;
