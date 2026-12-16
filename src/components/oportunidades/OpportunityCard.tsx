@@ -105,6 +105,18 @@ const OpportunityCard: React.FC<OpportunityCardProps> = ({
                 <Box component="span" sx={{ fontWeight: 700 }}>Data planejada:</Box>{" "}
                 {formatCardDate(row?.data_planejada)}
               </Typography>
+              {row?.revisao && (
+                <>
+                  <Typography variant="caption" sx={{ lineHeight: 1.35 }}>
+                    <Box component="span" sx={{ fontWeight: 700 }}>Data da revisão {row.revisao.numeroRevisao}:</Box>{" "}
+                    {formatCardDate(row.revisao.data_revisao)}
+                  </Typography>
+                  <Typography variant="caption" sx={{ lineHeight: 1.35 }}>
+                    <Box component="span" sx={{ fontWeight: 700 }}>Envio inicial da revisão {row.revisao.numeroRevisao}:</Box>{" "}
+                    {formatCardDate(row.revisao.data_envio_inicial)}
+                  </Typography>
+                </>
+              )}
             </Stack>
           ) : row?.data_planejada ? (
             <Chip

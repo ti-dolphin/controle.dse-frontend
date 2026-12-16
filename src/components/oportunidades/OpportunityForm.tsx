@@ -1,5 +1,5 @@
 import { Autocomplete, AutocompleteRenderInputParams, Box, Button, Checkbox, FormControlLabel, Grid, Stack, TextField, Typography } from '@mui/material'
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useProjectOptions } from '../../hooks/projectOptionsHook';
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -20,6 +20,8 @@ import OptionsField from '../shared/ui/OptionsField';
 import ElegantInput from '../shared/ui/Input';
 import SimilarOpportunitiesModal from './SimilarOpportunitiesModal';
 
+// Status permitidos na criação: Aguardando definição (7) e Não iniciado (2).
+const INITIAL_STATUS_IDS = [7, 2];
 
 const OpportunityForm = () => {
     const dispatch = useDispatch();
@@ -37,11 +39,15 @@ const OpportunityForm = () => {
 
     const { projectOptions } = useProjectOptions();
     const {oppStatusOptions} = useOppStatusOptions();
+    const initialStatusOptions = useMemo(
+      () => oppStatusOptions.filter((option) => INITIAL_STATUS_IDS.includes(Number(option.id))),
+      [oppStatusOptions]
+    );
     const { clientOptions } = useClientOptions();
     const {comercialResponsableOptions} = useComercialResponsableOptions();
     const { fields } = useOpportunityMandatoryFields(
       projectOptions,
-      oppStatusOptions,
+      initialStatusOptions,
       clientOptions,
       comercialResponsableOptions
     );
@@ -227,7 +233,7 @@ const OpportunityForm = () => {
             Adicional
           </Typography>
         </Stack>
-        {projectOptions.length > 0 && oppStatusOptions.length > 0 && (
+        {projectOptions.length > 0 && initialStatusOptions.length > 0 && (
           <Grid
             container
             sx={{

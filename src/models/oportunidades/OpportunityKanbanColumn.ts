@@ -26,6 +26,13 @@ export interface KanbanCardOpportunity extends ArchivedOpportunity {
   DATAINICIO: string | null;
   checklist_status: "red" | "yellow" | "green";
   seguidores: KanbanCardFollower[];
+  revisao: KanbanCardLatestReview | null;
+}
+
+export interface KanbanCardLatestReview {
+  numeroRevisao: number;
+  data_revisao: string | null;
+  data_envio_inicial: string | null;
 }
 
 export interface OpportunityKanbanCardData extends KanbanCard {
