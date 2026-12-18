@@ -537,6 +537,12 @@ const QuoteItemsTable = ({
           onCellModesModelChange={handleCellModesModelChange}
           onCellClick={handleCellClick}
           processRowUpdate={processRowUpdate}
+          // A versão MIT do DataGrid limita a 100 linhas por página e não permite
+          // desligar a paginação. Com paginationMode="server" o grid exibe todas
+          // as linhas recebidas sem fatiar, mantendo todos os itens numa só página.
+          paginationMode="server"
+          rowCount={quoteItems.length}
+          hideFooterPagination
           hideFooter={hideFooter}
         />
       </Box>

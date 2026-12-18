@@ -1961,6 +1961,12 @@ const RequisitionItemsTable = React.forwardRef<
           onCellClick={handleCellClick}
           onColumnWidthChange={handleColumnWidthChange}
           processRowUpdate={processRowUpdate}
+          // A versão MIT do DataGrid limita a 100 linhas por página e não permite
+          // desligar a paginação. Com paginationMode="server" o grid exibe todas
+          // as linhas recebidas sem fatiar, mantendo todos os itens numa só página.
+          paginationMode="server"
+          rowCount={filteredItems.length}
+          hideFooterPagination
           hideFooter={hideFooter}
           autoHeight={shouldUseAutoHeight}
           onCellKeyDown={handleCellKeyDown}
