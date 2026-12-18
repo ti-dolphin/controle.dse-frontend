@@ -1641,7 +1641,14 @@ const RequisitionItemsTable = React.forwardRef<
   }
 
   const shouldShowCreateParcialReqBtn = () => {
-    const allowedStatus = ["em cotação", "requisitado", "validação"];
+    const allowedStatus = [
+      "em cotação",
+      "requisitado",
+      "validação",
+      "aprovação gerente",
+      "aprovação diretoria",
+      "comprar",
+    ];
     return (
       !addingReqItems &&
       !updatingRecentProductsQuantity &&
