@@ -45,7 +45,7 @@ import { RootState } from "../../redux/store";
 import RequisitionItemService from "../../services/requisicoes/RequisitionItemService";
 import BaseDataTable from "../shared/BaseDataTable";
 import BaseTableToolBar from "../shared/BaseTableToolBar";
-import { debounce, keyBy } from "lodash";
+import { debounce, keyBy, orderBy } from "lodash";
 import { setFeedback } from "../../redux/slices/feedBackSlice";
 import { useRequisitionItemPermissions } from "../../hooks/requisicoes/useRequisitionITemPermissions";
 import {
@@ -109,6 +109,19 @@ import {
   RequisitionItemsTableHandle,
   PatrimonyFormData,
 } from "../../models/requisicoes/RequisitionItemsTable";
+
+// Maior preço unitário com impostos entre as cotações disponíveis do item,
+// esteja ele marcado ou não. Retorna 0 quando nenhum valor foi preenchido.
+const getHighestQuotedPrice = (item: RequisitionItem): number =>
+  (item.items_cotacao ?? []).reduce((highest: number, option: any) => {
+    if (!option || Number(option.indisponivel) > 0) return highest;
+    const price = calculateUnitPriceWithTaxes(
+      Number(option.preco_unitario || 0),
+      Number(option.IPI || 0),
+      Number(option.ST || 0)
+    );
+    return price > highest ? price : highest;
+  }, 0);
 
 const RequisitionItemsTable = React.forwardRef<
   RequisitionItemsTableHandle,
@@ -479,12 +492,16 @@ const RequisitionItemsTable = React.forwardRef<
         Number(id_requisicao),
         quoteId
       );
-      const selectedByItemId = new Map(
-        selectedItems.map((item) => [Number(item.id_item_requisicao), Number(item.id_item_cotacao)])
-      );
       setQuoteItemsSelected((previous) => {
         const next = new Map(previous);
-        selectedByItemId.forEach((quoteItemId, itemId) => next.set(itemId, quoteItemId));
+        selectedItems.forEach((item) => {
+          const itemId = Number(item.id_item_requisicao);
+          if (item.id_item_cotacao) {
+            next.set(itemId, Number(item.id_item_cotacao));
+          } else {
+            next.delete(itemId);
+          }
+        });
         return next;
       });
       selectedItems.forEach((item) => {
@@ -494,7 +511,7 @@ const RequisitionItemsTable = React.forwardRef<
         if (currentItem) {
           dispatch(replaceItem({
             id_item_requisicao: item.id_item_requisicao,
-            updatedItem: { ...currentItem, id_item_cotacao: item.id_item_cotacao },
+            updatedItem: { ...currentItem, id_item_cotacao: item.id_item_cotacao ?? undefined },
           }));
         }
       });
@@ -710,6 +727,12 @@ const RequisitionItemsTable = React.forwardRef<
       );
     });
   }, [items, supplierFilter, quoteItemsSelected]);
+
+  // Itens com valor cotado primeiro (do mais caro ao mais barato), vazios por último.
+  const sortedItems = useMemo(
+    () => orderBy(filteredItems, [getHighestQuotedPrice], ["desc"]),
+    [filteredItems]
+  );
 
   // autoHeight desliga a virtualização de linhas do DataGrid; acima de 30
   // linhas forçamos altura fixa para manter a tabela virtualizada e fluida.
@@ -1951,7 +1974,7 @@ const RequisitionItemsTable = React.forwardRef<
           disableColumnMenu
           rowHeight={60}
           getRowHeight={getRowHeight}
-          rows={filteredItems}
+          rows={sortedItems}
           checkboxSelection
           onRowSelectionModelChange={handleChangeSelection}
           rowSelectionModel={selectionModel}

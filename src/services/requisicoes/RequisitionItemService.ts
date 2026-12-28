@@ -77,7 +77,7 @@ export class RequisitionItemService {
   static async selectQuoteItemsBySupplier(
     id_requisicao: number,
     id_cotacao: number
-  ): Promise<{ selectedItems: { id_item_requisicao: number; id_item_cotacao: number }[] }> {
+  ): Promise<{ selectedItems: { id_item_requisicao: number; id_item_cotacao: number | null }[] }> {
     const response = await api.put(
       `${API_ENDPOINT}/itens_cotacao_selecionados/fornecedor`,
       { id_requisicao, id_cotacao }

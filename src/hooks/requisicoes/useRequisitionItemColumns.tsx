@@ -1090,11 +1090,11 @@ export const useRequisitionItemColumns = (
         return (
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             {canSelectAllSupplier && (
-              <Tooltip title="Selecionar todos os itens deste fornecedor">
+              <Tooltip title="Marcar/desmarcar todos os itens deste fornecedor">
                 <span>
                   <IconButton
                     size="small"
-                    aria-label={`Selecionar todos os itens de ${params.colDef.headerName}`}
+                    aria-label={`Marcar ou desmarcar todos os itens de ${params.colDef.headerName}`}
                     disabled={blockFields || !editItemFieldsPermitted}
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
