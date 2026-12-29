@@ -76,14 +76,13 @@ const OpportunityChecklistSection = ({ CODOS, showStatusDots = false }: Opportun
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   const getFollowerChecklistStatus = (followerChecklists: KanbanChecklist[]) => {
-    const yellowOrders = [1, 2, 3, 4, 5, 7, 8, 11, 14, 15, 16, 17, 18, 22, 24];
-    const greenOrders = [6, 9, 12, 19, 20, 21, 23];
     if (followerChecklists.length === 0) return "red";
 
     const checklistStatuses = followerChecklists.map((checklist) => {
       const doneOrders = new Set(checklist.itens.filter((item) => item.concluido).map((item) => item.ordem));
-      if (!yellowOrders.every((order) => doneOrders.has(order))) return 0;
-      if (!greenOrders.every((order) => doneOrders.has(order))) return 1;
+      const { yellow, green } = checklist.ordens_obrigatorias;
+      if (!yellow.every((order) => doneOrders.has(order))) return 0;
+      if (!green.every((order) => doneOrders.has(order))) return 1;
       return 2;
     });
     return ["red", "yellow", "green"][Math.min(...checklistStatuses)];

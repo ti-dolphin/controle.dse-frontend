@@ -7,4 +7,5 @@ export interface KanbanChecklist {
   nome: string;
   ordem: number;
   itens: KanbanChecklistItem[];
+  ordens_obrigatorias: { yellow: number[]; green: number[] };
 }

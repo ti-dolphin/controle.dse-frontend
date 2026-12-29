@@ -13,7 +13,9 @@ import { RootState } from "../../redux/store"
 import { setFeedback } from "../../redux/slices/feedBackSlice"
 import OpportunityKanbanService from "../../services/oportunidades/OpportunityKanbanService"
 import { KanbanCardOpportunity, OpportunityKanbanCardData, OpportunityKanbanColumn } from "../../models/oportunidades/OpportunityKanbanColumn"
+import { ChecklistIncompleteError } from "../../models/oportunidades/ChecklistPendency"
 import OpportunityCard from "./OpportunityCard"
+import ChecklistPendenciesDialog from "./ChecklistPendenciesDialog"
 import BaseDeleteDialog from "../shared/BaseDeleteDialog"
 import OpportunityKanbanCardDialog from "./OpportunityKanbanCardDialog"
 import OpportunityKanbanArchivedCardsDialog from "./OpportunityKanbanArchivedCardsDialog";
@@ -97,6 +99,7 @@ const OpportunityKanbanComponent = ({ board }: OpportunityKanbanComponentProps) 
   const [openArchiveDialog, setOpenArchiveDialog] = useState(false)
   const [cardToArchive, setCardToArchive] = useState<KanbanCardOpportunity | null>(null)
   const [cardToDelete, setCardToDelete] = useState<KanbanCardOpportunity | null>(null)
+  const [checklistError, setChecklistError] = useState<ChecklistIncompleteError | null>(null)
 
   useKanbanEdgeAutoScroll(".react-kanban-board")
 
@@ -197,14 +200,6 @@ const OpportunityKanbanComponent = ({ board }: OpportunityKanbanComponentProps) 
     if (!source || !destination || destination.toColumnId === undefined) return
     const targetColumnId = Number(destination.toColumnId)
     if (destination.toColumnId !== source.fromColumnId) {
-      if (
-        board === "Orçamento" &&
-        targetColumnId === 14 &&
-        !["yellow", "green"].includes(card.opportunity.checklist_status)
-      ) {
-        dispatch(setFeedback({ message: "O checklist precisa atingir pelo menos o nível amarelo para enviar o cartão para Checagem.", type: "error" }))
-        return
-      }
       const canRelease = Number(user?.PERM_CHECAGEM_CRM) === 1 || Number(user?.PERM_ADMINISTRADOR) === 1
       const moveCheck = isManualMoveAllowed(targetColumnId, board, Number(source.fromColumnId), canRelease)
       if (!moveCheck.allowed) {
@@ -222,7 +217,11 @@ const OpportunityKanbanComponent = ({ board }: OpportunityKanbanComponentProps) 
       try {
         await OpportunityKanbanService.updateCardColumn(card.id, board, targetColumnId)
       } catch (error: any) {
-        dispatch(setFeedback({ message: error?.response?.data?.error || "Erro ao mover oportunidade", type: "error" }))
+        if (error?.response?.data?.code === "CHECKLIST_INCOMPLETO") {
+          setChecklistError(error.response.data)
+        } else {
+          dispatch(setFeedback({ message: error?.response?.data?.error || "Erro ao mover oportunidade", type: "error" }))
+        }
         fetchBoard()
       }
     }
@@ -478,6 +477,7 @@ const OpportunityKanbanComponent = ({ board }: OpportunityKanbanComponentProps) 
         </ControlledBoard>
       )}
       </Box>
+      <ChecklistPendenciesDialog checklistError={checklistError} onClose={() => setChecklistError(null)} />
       <BaseDeleteDialog
         open={!!columnToDelete}
         onConfirm={handleConfirmDeleteColumn}

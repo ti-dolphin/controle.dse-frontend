@@ -20,7 +20,9 @@ import { useEffect, useState } from "react";
 import OpportunityKanbanService from "../../services/oportunidades/OpportunityKanbanService";
 import { useDispatch } from "react-redux";
 import { setFeedback } from "../../redux/slices/feedBackSlice";
+import { ChecklistIncompleteError } from "../../models/oportunidades/ChecklistPendency"
 import OpportunityCard from "./OpportunityCard"
+import ChecklistPendenciesDialog from "./ChecklistPendenciesDialog"
 import BaseDeleteDialog from "../shared/BaseDeleteDialog"
 import { DELETED_COLUMN_ID } from "../../utils/kanbanFlowRules"
 
@@ -31,6 +33,7 @@ const OpportunityKanbanArchivedCardsDialog = ({ open, board, onClose, onUnarchiv
   const [unarchivingCard, setUnarchivingCard] = useState<ArchivedOpportunity | null>(null);
   const [targetColumnId, setTargetColumnId] = useState<number | "">("");
   const [cardToDelete, setCardToDelete] = useState<ArchivedOpportunity | null>(null);
+  const [checklistError, setChecklistError] = useState<ChecklistIncompleteError | null>(null);
   const dispatch = useDispatch()
 
   useEffect(() => {
@@ -64,7 +67,11 @@ const OpportunityKanbanArchivedCardsDialog = ({ open, board, onClose, onUnarchiv
       dispatch(setFeedback({ message: "Oportunidade desarquivada com sucesso", type: "success" }))
       onUnarchive()
     } catch (error: any) {
-      dispatch(setFeedback({ message: error?.response?.data?.error || "Erro ao desarquivar oportunidade", type: "error" }))
+      if (error?.response?.data?.code === "CHECKLIST_INCOMPLETO") {
+        setChecklistError(error.response.data)
+      } else {
+        dispatch(setFeedback({ message: error?.response?.data?.error || "Erro ao desarquivar oportunidade", type: "error" }))
+      }
     }
   }
 
@@ -173,6 +180,7 @@ const OpportunityKanbanArchivedCardsDialog = ({ open, board, onClose, onUnarchiv
         onCancel={() => setCardToDelete(null)}
         message="Tem certeza de que deseja excluir essa oportunidade?"
       />
+      <ChecklistPendenciesDialog checklistError={checklistError} onClose={() => setChecklistError(null)} />
     </>
   )
 }
